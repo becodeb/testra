@@ -2,6 +2,8 @@ import {
   examDraftSchema,
   type ExamDraft,
   type FullQuestion,
+  roundPoints,
+  sumPoints,
   toStudentQuestions,
 } from "@/domain/exam";
 import type { Actor } from "@/server/actors";
@@ -923,7 +925,7 @@ export async function getMonitorSnapshot(runId: string, actor: Actor) {
       percent: maxPoints > 0 ? Math.round((score / maxPoints) * 100) : 0,
     };
   });
-  const totalPoints = representativeQuestions.reduce((sum, question) => sum + question.points, 0);
+  const totalPoints = sumPoints(representativeQuestions);
   return {
     run: { ...run, questions_snapshot: undefined },
     questionCount,
@@ -1109,7 +1111,7 @@ export async function saveManualGrade(
   const question = (JSON.parse(row.questions_snapshot) as FullQuestion[]).find(
     (candidate) => candidate.id === input.questionId && candidate.type === "long",
   );
-  if (!question || question.type !== "long" || input.pointsAwarded < 0 || input.pointsAwarded > question.points) {
+  if (!question || question.type !== "long" || input.pointsAwarded < 0 || roundPoints(input.pointsAwarded) > question.points) {
     throw new Error("El puntaje está fuera del rango permitido");
   }
   const rubric = question.config.rubric ?? [];

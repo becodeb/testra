@@ -63,6 +63,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { RichContent } from "@/components/rich-content";
+import { formatPoints } from "@/lib/exam-printout";
 
 function toLocalDateTime(value: string | null) {
   if (!value) return "";
@@ -527,7 +528,7 @@ export function ExamEditor({ initialExam, aiEnabled = false }: ExamEditorProps) 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Badge variant="outline">Pregunta {activeIndex + 1} de {questions.length}</Badge>
-            <span className="mono-number text-sm font-semibold text-ink-2">{totalPoints} pt{totalPoints === 1 ? "" : "s"}</span>
+            <span className="mono-number text-sm font-semibold text-ink-2">{formatPoints(totalPoints)} pt{totalPoints === 1 ? "" : "s"}</span>
           </div>
           <div className="flex items-center gap-1">
             {aiEnabled ? <Button type="button" variant="ghost" size="sm" disabled={generatingVariants} onClick={() => void suggestVariants()}>{generatingVariants ? <LoaderCircle className="animate-spin" data-icon="inline-start" /> : <BrainCircuit data-icon="inline-start" />}Variantes IA</Button> : null}
@@ -596,7 +597,8 @@ export function ExamEditor({ initialExam, aiEnabled = false }: ExamEditorProps) 
                   <Input
                     id="question-points"
                     type="number"
-                    min={1}
+                    min={0.01}
+                    step={0.01}
                     max={1000}
                     className="mono-number"
                     value={active.points}
@@ -733,9 +735,9 @@ function AnswerKeyEditor({
     return (
       <div className="grid gap-4">
         <div><p className="font-semibold text-ink">Criterios de corrección</p><p className="mt-1 text-sm leading-relaxed text-muted">La rúbrica guía tanto la revisión docente como la sugerencia de IA. Sus criterios deben sumar {question.points} puntos.</p></div>
-        {rubric.map((criterion, index) => <Field key={criterion.id} orientation="horizontal" className="rounded-md border bg-paper p-2.5"><Input aria-label={`Criterio ${index + 1}`} value={criterion.label} placeholder="Claridad conceptual" onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).map((item) => item.id === criterion.id ? { ...item, label: event.target.value } : item) } } : current)} /><Input aria-label={`Máximo criterio ${index + 1}`} className="w-24" type="number" min={0.01} max={question.points} value={criterion.maxPoints} onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).map((item) => item.id === criterion.id ? { ...item, maxPoints: Number(event.target.value) } : item) } } : current)} /><Button type="button" variant="ghost" size="icon-sm" aria-label={`Eliminar criterio ${index + 1}`} onClick={() => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).filter((item) => item.id !== criterion.id) } } : current)}><Trash2 /></Button></Field>)}
+        {rubric.map((criterion, index) => <Field key={criterion.id} orientation="horizontal" className="rounded-md border bg-paper p-2.5"><Input aria-label={`Criterio ${index + 1}`} value={criterion.label} placeholder="Claridad conceptual" onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).map((item) => item.id === criterion.id ? { ...item, label: event.target.value } : item) } } : current)} /><Input aria-label={`Máximo criterio ${index + 1}`} className="w-24" type="number" min={0.01} step={0.01} max={question.points} value={criterion.maxPoints} onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).map((item) => item.id === criterion.id ? { ...item, maxPoints: Number(event.target.value) } : item) } } : current)} /><Button type="button" variant="ghost" size="icon-sm" aria-label={`Eliminar criterio ${index + 1}`} onClick={() => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: (current.config.rubric ?? []).filter((item) => item.id !== criterion.id) } } : current)}><Trash2 /></Button></Field>)}
         <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={rubric.length >= 20} onClick={() => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, rubric: [...(current.config.rubric ?? []), { id: newId("criterion"), label: "", maxPoints: rubric.length ? 1 : current.points }] } } : current)}><Plus data-icon="inline-start" />Agregar criterio</Button>
-        {rubric.length ? <p className={`text-sm ${Math.abs(rubric.reduce((sum, item) => sum + item.maxPoints, 0) - question.points) < .001 ? "text-ok" : "text-alert"}`}>Total: {rubric.reduce((sum, item) => sum + item.maxPoints, 0)} / {question.points} puntos</p> : null}
+        {rubric.length ? <p className={`text-sm ${Math.abs(rubric.reduce((sum, item) => sum + item.maxPoints, 0) - question.points) < .001 ? "text-ok" : "text-alert"}`}>Total: {formatPoints(rubric.reduce((sum, item) => sum + item.maxPoints, 0))} / {formatPoints(question.points)} puntos</p> : null}
         <div className="rounded-lg border bg-inset p-4">
           <p className="text-sm font-semibold text-ink">Ayuda para corregir con IA</p><p className="mt-1 text-sm text-muted">Opcional. Si lo dejás vacío la IA igual puede sugerir, guiándose solo por la consigna. También podés completarlo después de tomar la evaluación, desde la pantalla de corrección.</p>
           {<div className="mt-4 grid gap-4"><Field><FieldLabel htmlFor={`criteria-${question.id}`}>Qué debe demostrar la respuesta</FieldLabel><Textarea id={`criteria-${question.id}`} value={question.config.gradingCriteria ?? ""} onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, gradingCriteria: event.target.value } } : current)} placeholder="Conceptos indispensables, relaciones esperadas y errores graves…" /><FieldDescription>Estas instrucciones tienen prioridad sobre cualquier texto escrito por el alumno.</FieldDescription></Field><Field><FieldLabel htmlFor={`reference-${question.id}`}>Respuesta de referencia · opcional</FieldLabel><Textarea id={`reference-${question.id}`} value={question.config.referenceAnswer ?? ""} onChange={(event) => onChange((current) => current.type === "long" ? { ...current, config: { ...current.config, referenceAnswer: event.target.value } } : current)} placeholder="Una respuesta modelo o los puntos clave esperados." /></Field></div>}

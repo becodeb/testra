@@ -1,4 +1,4 @@
-import type { FullQuestion } from "@/domain/exam";
+import { roundPoints, type FullQuestion } from "@/domain/exam";
 
 export type AnswerValue = string | boolean | string[] | null;
 
@@ -125,11 +125,11 @@ export function gradeExam(
 
   return {
     questions: grades,
-    awardedPoints: grades.reduce((sum, grade) => sum + (grade.pointsAwarded ?? 0), 0),
-    pendingManualPoints: grades.reduce(
+    awardedPoints: roundPoints(grades.reduce((sum, grade) => sum + (grade.pointsAwarded ?? 0), 0)),
+    pendingManualPoints: roundPoints(grades.reduce(
       (sum, grade) => sum + (grade.auto === null ? grade.maxPoints : 0),
       0,
-    ),
-    maxPoints: grades.reduce((sum, grade) => sum + grade.maxPoints, 0),
+    )),
+    maxPoints: roundPoints(grades.reduce((sum, grade) => sum + grade.maxPoints, 0)),
   };
 }

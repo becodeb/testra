@@ -1,4 +1,4 @@
-import type { FullQuestion, QuestionAsset, QuestionDifficulty, QuestionType } from "@/domain/exam";
+import { sumPoints, type FullQuestion, type QuestionAsset, type QuestionDifficulty, type QuestionType } from "@/domain/exam";
 
 const RHYTHM_INCIDENT_TYPES = new Set(["cadencia-respuestas", "ritmo-desarrollo"]);
 
@@ -83,7 +83,7 @@ export function buildExamAnalytics(attempts: AnalyticsAttempt[], expected: numbe
 }
 
 function scorePercent(attempt: AnalyticsAttempt) {
-  const maximum = attempt.assigned.reduce((sum, question) => sum + question.points, 0);
+  const maximum = sumPoints(attempt.assigned);
   const score = [...attempt.grades.values()].reduce((sum, grade) => sum + (grade.points ?? 0), 0);
   return maximum > 0 ? round(score / maximum * 100) : 0;
 }

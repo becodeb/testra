@@ -1,6 +1,6 @@
 import type { WebSocket } from "ws";
 
-import type { FullQuestion } from "@/domain/exam";
+import { roundPoints, sumPoints, type FullQuestion } from "@/domain/exam";
 import { questionsForParticipant } from "@/server/participant-paper";
 import { shouldCompareConnectionValue } from "@/server/connection-signals";
 import { db, type PgStatement } from "@/server/db/client";
@@ -966,8 +966,8 @@ export class ExamRunActor {
       );
     }
     await db.batch(statements);
-    const score = result.questions.reduce((total, question) => total + (question.pointsAwarded ?? 0), 0);
-    const maxPoints = assignedQuestions.reduce((total, question) => total + question.points, 0);
+    const score = roundPoints(result.questions.reduce((total, question) => total + (question.pointsAwarded ?? 0), 0));
+    const maxPoints = sumPoints(assignedQuestions);
     void syncAutomaticClassroomGrade({ runId: this.run.runId, participantId, score, maxPoints, hasPendingManual: result.questions.some((question) => question.pointsAwarded === null) })
       .catch((error) => console.error("[classroom] no se pudo devolver una nota automática", error));
   }

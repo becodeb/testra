@@ -11,6 +11,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { formatPoints } from "@/lib/exam-printout";
 
 type Value = string | boolean | string[];
 
@@ -43,7 +44,7 @@ export function ExamPreview({ exam }: { exam: ExamDraft }) {
       </aside>
       <header className="rounded-lg border bg-paper p-5 shadow-card"><p className="text-xs font-semibold uppercase tracking-[.08em] text-muted">Como lo verá un alumno</p><h1 className="mt-1 text-xl font-semibold text-ink">{exam.title}</h1>{exam.instructions ? <RichContent text={exam.instructions} className="mt-3 text-sm text-ink-2" /> : null}</header>
       <section className="rounded-lg border bg-paper p-5 shadow-card md:p-8">
-        <div className="mb-5 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-ink-2">Pregunta {activeIndex + 1} de {questions.length}</p><span className="mono-number text-sm">{active.points} pt{active.points === 1 ? "" : "s"}</span></div>
+        <div className="mb-5 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-ink-2">Pregunta {activeIndex + 1} de {questions.length}</p><span className="mono-number text-sm">{formatPoints(active.points)} pt{active.points === 1 ? "" : "s"}</span></div>
         <RichContent text={active.prompt} assets={active.assets} className="text-lg font-semibold leading-relaxed text-ink" />
         <div className="mt-7"><PreviewAnswer question={active} value={answers[active.id]} onChange={(value) => setAnswers((current) => ({ ...current, [active.id]: value }))} /></div>
       </section>

@@ -4,6 +4,7 @@ import { Accessibility, Copy, Pencil, Play, Search, Trash2 } from "lucide-react"
 import type { ExamSummary } from "@/server/repository";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatPoints } from "@/lib/exam-printout";
 
 interface ExamLibraryProps {
   initialExams: ExamSummary[];
@@ -112,7 +113,7 @@ export function ExamLibrary({ initialExams, subjects }: ExamLibraryProps) {
               {exam.accessRole !== "owner" ? <p className="mt-1 text-xs font-medium text-muted">Compartida por {exam.ownerName} · {exam.accessRole === "edit" ? "podés editar" : exam.accessRole === "correct" ? "podés corregir" : "solo lectura"}</p> : null}
               <dl className="mt-4 grid grid-cols-3 gap-3 border-y py-3">
                 <div><dt className="text-[.7rem] text-muted">Preguntas</dt><dd className="mono-number mt-0.5 text-sm font-semibold">{exam.questionCount}</dd></div>
-                <div><dt className="text-[.7rem] text-muted">Puntaje</dt><dd className="mono-number mt-0.5 text-sm font-semibold">{exam.totalPoints}</dd></div>
+                <div><dt className="text-[.7rem] text-muted">Puntaje</dt><dd className="mono-number mt-0.5 text-sm font-semibold">{formatPoints(exam.totalPoints)}</dd></div>
                 <div><dt className="text-[.7rem] text-muted">Sesiones</dt><dd className="mono-number mt-0.5 text-sm font-semibold">{exam.runCount}</dd></div>
               </dl>
               <p className="mt-3 text-xs text-muted">Última sesión: <span className="tabular text-ink-2">{exam.lastRunAt ? dateFormatter.format(exam.lastRunAt) : "Nunca"}</span></p>
