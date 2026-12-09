@@ -197,7 +197,7 @@ export const questions = pgTable(
     position: integer("position").notNull(),
     type: text("type", { enum: ["mc", "ms", "tf", "sa", "long"] }).notNull(),
     prompt: text("prompt").notNull(),
-    points: integer("points").notNull(),
+    points: numeric("points", { precision: 8, scale: 2, mode: "number" }).notNull(),
     config: text("config").notNull(),
     // Agrupa preguntas para servir una cantidad distinta de cada grupo.
     // Vacio o NULL = la pregunta no pertenece a ninguna seccion.

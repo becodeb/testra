@@ -1,4 +1,4 @@
-import type { FullQuestion } from "@/domain/exam";
+import { sumPoints, type FullQuestion } from "@/domain/exam";
 import { db } from "@/server/db/client";
 import { isAnswered, parseJson, printedAnswer } from "@/server/exam-printout";
 import { questionsForParticipant } from "@/server/participant-paper";
@@ -52,7 +52,7 @@ export async function getStudentResults(access: StudentAccess, participantId: st
     const grade = grades.get(question.id);
     return sum + (isConfirmed(grade) ? Number(grade?.points_awarded ?? 0) : 0);
   }, 0);
-  const max = questions.reduce((sum, question) => sum + question.points, 0);
+  const max = sumPoints(questions);
   const pendingCorrections = questions.filter((question) => !isConfirmed(grades.get(question.id))).length;
   const percent = max > 0 ? Math.round((awarded / max) * 100) : 0;
   const score = {

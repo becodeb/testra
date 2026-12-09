@@ -34,7 +34,9 @@ const baseQuestionShape = {
   id: z.string().min(1),
   position: z.number().int().nonnegative(),
   prompt: z.string().max(10_000),
-  points: z.number().positive("El puntaje debe ser mayor que cero").max(1000),
+  // Admite hasta dos decimales (0,35 o 1,85): la columna es numeric(8,2).
+  points: z.number().positive("El puntaje debe ser mayor que cero").max(1000)
+    .refine((value) => tieneHastaDosDecimales(value), "El puntaje admite hasta dos decimales"),
   // Agrupa preguntas para poder servir una cantidad distinta de cada grupo:
   // "2 de teoria, 4 de practica". Vacio significa que la pregunta no esta en
   // ninguna seccion. Ver `sectionQuotas` en el examen.
@@ -350,6 +352,23 @@ export function getQuestionCompletion(question: FullQuestion): QuestionCompletio
   }
 }
 
+/**
+ * Redondea a centésimos. Con puntajes decimales la suma en coma flotante deja
+ * restos (18 × 0,35 da 6,2999…), y un total así no se puede mostrar ni comparar.
+ */
+export function roundPoints(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** Suma los puntajes de un conjunto de preguntas, redondeada a centésimos. */
+export function sumPoints(questions: ReadonlyArray<{ points: number }>): number {
+  return roundPoints(questions.reduce((sum, question) => sum + question.points, 0));
+}
+
+function tieneHastaDosDecimales(value: number): boolean {
+  return Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+}
+
 export function examTotalPoints(questions: FullQuestion[]): number {
-  return questions.reduce((sum, question) => sum + question.points, 0);
+  return sumPoints(questions);
 }

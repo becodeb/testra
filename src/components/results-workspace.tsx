@@ -35,7 +35,7 @@ import {
   type AnalyticsEnvelope,
 } from "@/components/analytics-panel";
 import { RichContent } from "@/components/rich-content";
-import { hasFinished, printAllSubject, printBlockedReason } from "@/lib/exam-printout";
+import { formatPoints, hasFinished, printAllSubject, printBlockedReason } from "@/lib/exam-printout";
 
 interface ResultsSnapshot {
   run: {
@@ -426,7 +426,7 @@ export function ResultsWorkspace({
                       {liveSnapshot.run.title}
                     </h2>
                     <p className="mt-1 text-sm text-muted">
-                      {liveSnapshot.totalPoints} puntos ·{" "}
+                      {formatPoints(liveSnapshot.totalPoints)} puntos ·{" "}
                       {liveSnapshot.questionCount} preguntas
                     </p>
                   </div>

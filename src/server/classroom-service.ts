@@ -1,4 +1,5 @@
 
+import { sumPoints } from "@/domain/exam";
 import { db, type PgStatement } from "@/server/db/client";
 import { serverEnv } from "@/server/env";
 import type { Actor } from "@/server/actors";
@@ -117,7 +118,7 @@ export async function classroomGradePreview(actor: Actor, runId: string) {
       const assignedQuestions = questionsForParticipant(run, { id: row.participant_id, assigned_questions_snapshot: row.assigned_questions_snapshot });
       const assignedIds = new Set(assignedQuestions.map((question) => question.id));
       const assignedGrades = gradeResult.results.filter((grade) => grade.participant_id === row.participant_id && assignedIds.has(grade.question_id));
-      const assignedMax = assignedQuestions.reduce((total, question) => total + question.points, 0);
+      const assignedMax = sumPoints(assignedQuestions);
       const score = assignedGrades.reduce((total, item) => total + Number(item.points_awarded ?? 0), 0);
       const pendingManual = assignedGrades.filter((item) => item.points_awarded === null).length;
       const grade = assignedMax > 0 ? Math.round((score / assignedMax) * coursework.maxPoints * 100) / 100 : 0;

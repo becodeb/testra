@@ -1,0 +1,1 @@
+ALTER TABLE "questions" ALTER COLUMN "points" SET DATA TYPE numeric(8, 2);
