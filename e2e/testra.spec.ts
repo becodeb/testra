@@ -586,12 +586,15 @@ test("la supervision se enciende sin recargar y registra la salida de ventana co
  */
 test("la evaluacion sobrevive al espaciado maximo y sigue respondiendose", async ({ page, isMobile }) => {
   const stamp = Date.now();
-  const payload = examPayload(`Lectura ${stamp}`);
+  // Sin barajar: la primera tiene que ser la de la fórmula y el código.
+  const payload = { ...examPayload(`Lectura ${stamp}`), shuffleQuestions: false };
   payload.questions = [
     {
       ...payload.questions[0],
       prompt: "Con $ax^2+bx+c=0$, y este fragmento:\n```python\ndef d(a, b, c):\n    return b**2 - 4*a*c\n```\n¿Como se llama $b^2-4ac$?",
     },
+    // Una segunda, para que abajo esté "Siguiente": es el botón más ancho.
+    { ...payload.questions[0], id: `${payload.questions[0].id}-2`, position: 1 },
   ] as typeof payload.questions;
   const examCreation = await page.request.post("/api/exams", { data: payload });
   const exam = await examCreation.json() as { id: string };
@@ -609,6 +612,17 @@ test("la evaluacion sobrevive al espaciado maximo y sigue respondiendose", async
   // Arranca sin cambiar nada: quien no lo necesita no ve ninguna diferencia.
   const zona = page.locator("#contenido");
   expect(await zona.evaluate((el) => getComputedStyle(el).letterSpacing)).toBe("normal");
+
+  // Lo que de verdad se lee: el enunciado y las opciones. Mirar sólo el
+  // contenedor no alcanza, porque estos textos traen su propio tamaño y pueden
+  // quedar igual aunque el contenedor haya cambiado.
+  const textos = [page.locator("#student-question .rich-content"), page.locator("#contenido [data-slot=field-label] .rich-content").first()];
+  const medir = () => Promise.all(textos.map((texto) => texto.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const letra = parseFloat(cs.fontSize);
+    return { letra, interlineado: parseFloat(cs.lineHeight) / letra, separacion: (parseFloat(cs.letterSpacing) || 0) / letra };
+  })));
+  const antes = await medir();
 
   await page.locator("[data-reading-toggle]").click();
   const panel = page.locator("[data-reading-panel]");
@@ -639,6 +653,12 @@ test("la evaluacion sobrevive al espaciado maximo y sigue respondiendose", async
   });
 
   expect(medidas.escala).toBeGreaterThan(1);
+  for (const [indice, despues] of (await medir()).entries()) {
+    expect(despues.letra / antes[indice].letra).toBeCloseTo(medidas.escala, 1);
+    expect(despues.interlineado).toBeCloseTo(medidas.interlineado, 1);
+    // El mínimo del criterio 1.4.12, medido sobre la letra que se lee.
+    expect(despues.separacion).toBeGreaterThanOrEqual(0.12);
+  }
   // Piso del criterio 1.4.12 de WCAG 2.2.
   expect(medidas.interlineado).toBeGreaterThanOrEqual(1.5);
   expect(medidas.letras).not.toBe("normal");
