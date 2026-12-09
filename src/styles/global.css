@@ -392,6 +392,29 @@ html[data-overlay-open="true"] .page-content { view-transition-name: none; }
   line-height: var(--lectura-interlineado);
   letter-spacing: var(--lectura-letras);
   word-spacing: var(--lectura-palabras);
+
+  /* El enunciado y las opciones usan clases de tamaño e interlineado propias
+     (text-lg, text-sm, leading-relaxed), que están en rem y no heredan nada de
+     acá arriba: sin esto el alumno elegía "Máximo" y la pregunta quedaba igual.
+     Se escalan las variables de las que salen esas clases, así alcanza a todo
+     lo que haya adentro sin tocar cada componente. */
+  --text-xs: calc(0.75rem * var(--lectura-escala));
+  --text-sm: calc(0.875rem * var(--lectura-escala));
+  --text-base: calc(1rem * var(--lectura-escala));
+  --text-lg: calc(1.125rem * var(--lectura-escala));
+  --text-xl: calc(1.25rem * var(--lectura-escala));
+  --text-2xl: calc(1.5rem * var(--lectura-escala));
+  --leading-snug: var(--lectura-interlineado);
+  --leading-normal: var(--lectura-interlineado);
+  --leading-relaxed: var(--lectura-interlineado);
+}
+
+/* La separación está en em, pero al heredarse llega ya convertida a px según el
+   tamaño del contenedor. Se vuelve a calcular acá para que sea proporcional a
+   la letra que el alumno está leyendo. */
+[data-lectura] :is(.rich-content, [data-slot="field-label"]) {
+  letter-spacing: var(--lectura-letras);
+  word-spacing: var(--lectura-palabras);
 }
 
 /* El tono de fondo alcanza al lienzo y a las tarjetas: si sólo se pintara una,
@@ -413,6 +436,18 @@ html[data-overlay-open="true"] .page-content { view-transition-name: none; }
 [data-lectura] code {
   letter-spacing: normal;
   word-spacing: normal;
+}
+
+/* Con la letra agrandada una línea de código deja de entrar en un teléfono. Se
+   parte y conserva la sangría, en vez de obligar a scrollear de costado. */
+[data-lectura] pre {
+  white-space: pre-wrap;
+}
+
+/* Los números de pregunta van en un círculo de medida fija: crecen con el
+   texto, pero separarlos los saca del borde. */
+[data-lectura] nav button {
+  letter-spacing: normal;
 }
 
 /* Un interlineado grande no debe pisar la fórmula de arriba. */
