@@ -704,6 +704,34 @@ test("la evaluacion sobrevive al espaciado maximo y sigue respondiendose", async
   expect(await zona.evaluate((el) => getComputedStyle(el).letterSpacing)).not.toBe("normal");
 });
 
+test("el alumno lee las indicaciones en la sala y mientras rinde", async ({ page }) => {
+  const stamp = Date.now();
+  const payload = { ...examPayload(`Indicaciones ${stamp}`, "ready", 2), instructions: "Duración: 40 minutos.\nSe aprueba con 6." };
+  const exam = await (await page.request.post("/api/exams", { data: payload })).json() as { id: string };
+  const run = await (await page.request.post("/api/runs", { data: { examId: exam.id } })).json() as { id: string; code: string };
+
+  await page.goto(`/rendir/${run.code}`);
+  await page.locator("[data-join-ready=true]").waitFor();
+  await page.getByLabel("Tu nombre y apellido").fill(`Indicaciones ${stamp}`);
+  await page.getByRole("button", { name: "Entrar a la sala" }).click();
+
+  // Ya en la sala de espera, antes de que corra el reloj, y con sus renglones.
+  const enSala = page.getByRole("region", { name: "Indicaciones" });
+  await expect(enSala).toContainText("Se aprueba con 6.");
+  expect(await enSala.locator(".rich-content").innerText()).toBe(payload.instructions);
+
+  await page.request.post(`/api/runs/${run.id}/control`, { data: { action: "start" } });
+  await page.locator("[data-student-ready=true]").waitFor();
+  const texto = page.locator("[data-student-instructions] .rich-content");
+  await expect(texto).toBeVisible();
+
+  // Desde la segunda quedan plegadas para no empujar la pregunta, a un toque.
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(texto).toBeHidden();
+  await page.locator("[data-student-instructions] summary").click();
+  await expect(texto).toBeVisible();
+});
+
 /**
  * Exámenes paralelos para chicos con adecuaciones.
  *
@@ -729,7 +757,7 @@ test("una version adaptada se asigna por alumno dentro de la misma sala", async 
     },
   }));
 
-  const base = { ...examPayload(`Original ${stamp}`), shuffleQuestions: false, shuffleOptions: false };
+  const base = { ...examPayload(`Original ${stamp}`), instructions: "Indicaciones ALFA", shuffleQuestions: false, shuffleOptions: false };
   const original = await (await page.request.post("/api/exams", {
     data: { ...base, questions: preguntas(4, "ALFA") },
   })).json() as { id: string };
@@ -738,7 +766,7 @@ test("una version adaptada se asigna por alumno dentro de la misma sala", async 
   const adaptada = await (await page.request.post(`/api/exams/${original.id}/duplicate`, { data: { adapted: true } })).json() as { id: string; title: string };
   expect(adaptada.title).toContain("adaptada");
   await page.request.patch(`/api/exams/${adaptada.id}`, {
-    data: { ...base, id: adaptada.id, title: adaptada.title, status: "ready", questions: preguntas(2, "BETA"), updatedAt: new Date().toISOString() },
+    data: { ...base, id: adaptada.id, title: adaptada.title, status: "ready", instructions: "Indicaciones BETA", questions: preguntas(2, "BETA"), updatedAt: new Date().toISOString() },
   });
 
   const run = await (await page.request.post("/api/runs", { data: { examId: original.id } })).json() as { id: string; code: string };
@@ -773,6 +801,9 @@ test("una version adaptada se asigna por alumno dentro de la misma sala", async 
     expect(html).toContain(`${propias} pregunta 1`);
     // No debe filtrarse ni una pregunta de la otra versión.
     expect(html).not.toContain(`${ajenas} pregunta 1`);
+    // Cada uno lee las indicaciones de su propia versión.
+    await expect(hoja.locator("[data-student-instructions]")).toContainText(`Indicaciones ${propias}`);
+    expect(html).not.toContain(`Indicaciones ${ajenas}`);
     // Ni el título de la versión paralela, que es lo que delataría la adecuación.
     expect(html).not.toContain(adaptada.title);
   }

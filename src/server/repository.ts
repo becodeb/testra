@@ -122,6 +122,7 @@ interface ParticipantRow {
   deadline_at: number | null;
   reopened_count: number;
   last_seen: number;
+  assigned_exam_id: string | null;
 }
 
 export interface StudentAccess {
@@ -695,9 +696,16 @@ export async function getStudentSession(access: StudentAccess, code: string) {
     "SELECT question_id, value FROM answers WHERE participant_id = ?",
   ).bind(participant.id).all<{ question_id: string; value: string }>();
   const fullQuestions = questionsForParticipant(run, participant);
+  // Si le asignaron una versión adaptada, valen las indicaciones de esa. Si el
+  // docente borró la evaluación ya no hay texto, y se rinde igual sin él.
+  const examId = participant.assigned_exam_id ?? run.exam_id;
+  const exam = examId
+    ? await db.prepare("SELECT instructions FROM exams WHERE id = ?").bind(examId).first<{ instructions: string }>()
+    : null;
   return {
     run,
     participant,
+    instructions: exam?.instructions ?? "",
     questions: toStudentQuestions(fullQuestions),
     answers: Object.fromEntries(answerResult.results.map((row) => [row.question_id, JSON.parse(row.value)])),
   };
